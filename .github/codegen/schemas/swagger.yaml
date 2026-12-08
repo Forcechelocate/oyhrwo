@@ -1,0 +1,4222 @@
+openapi: 3.0.1
+info:
+  title: OVHcloud KMS REST API
+  version: 2.23.0
+paths:
+  /api/{okmsId}/v1/servicekey:
+    post:
+      tags:
+        - Service Key API
+      summary: Create, import, or wrapped-import a customer service key
+      description: >
+        |  Action IAM      | Description |
+
+        | ---------------- | ------------|
+
+        | okms:apikms:serviceKey/create | Required when creating a service key |
+
+        | okms:apikms:serviceKey/import | Required when importing a service key
+        |
+
+        | okms:apikms:serviceKey/unwrapKey | Required on the transport key when
+        `wrappedKeys` is provided |
+      operationId: CreateImportServiceKey
+      parameters:
+        - $ref: '#/components/parameters/okmsId'
+        - name: format
+          in: query
+          description: Formatting options for key representation.
+          schema:
+            $ref: '#/components/schemas/KeyFormats'
+      requestBody:
+        description: Request payload.
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CreateImportServiceKeyRequest'
+        required: true
+      responses:
+        '201':
+          description: Returns information of a key created or imported.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/GetServiceKeyResponse'
+        '400':
+          description: Bad request error.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '403':
+          description: Operation is not authorized.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '404':
+          description: Not found error.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '409':
+          description: Conflict — a key with the supplied `id` already exists.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '429':
+          description: Rate limit error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '500':
+          description: Internal server error.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+    get:
+      tags:
+        - Service Key API
+      summary: >-
+        List service keys, returns continuation token if result is not complete,
+        returns max 100 values by default
+      description: |
+        |  Action IAM      | Description |
+        | ---------------- | ------------|
+        | okms:apikms:serviceKey/get | Required on each service key to list |
+      operationId: ListServiceKeys
+      parameters:
+        - $ref: '#/components/parameters/okmsId'
+        - name: state
+          in: query
+          description: Returns objects with specified state.
+          schema:
+            $ref: '#/components/schemas/KeyStates'
+        - name: continuation-token
+          in: query
+          description: Continuation token from previous incomplete call.
+          schema:
+            maxLength: 500
+            type: string
+        - name: max
+          in: query
+          description: Maximum number of keys returned in one call.
+          schema:
+            maximum: 100
+            minimum: 10
+            type: integer
+            format: uint32
+            default: 100
+      responses:
+        '200':
+          description: List of service keys.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ListServiceKeysResponse'
+        '400':
+          description: Bad request error.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '401':
+          description: Unauthorized
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '404':
+          description: Not found error.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '429':
+          description: Rate limit error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '500':
+          description: Internal server error.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+  /api/{okmsId}/v1/servicekey/{keyId}/encrypt:
+    post:
+      tags:
+        - Service Key API
+      summary: Encrypts data, up to 4KB in size, using service key provided
+      description: |
+        |  Action IAM      | Description |
+        | ---------------- | ------------|
+        | okms:apikms:serviceKey/encrypt | Required to use this operation |
+      operationId: Encrypt
+      parameters:
+        - $ref: '#/components/parameters/okmsId'
+        - $ref: '#/components/parameters/servicekeyPath'
+      requestBody:
+        description: Body of a request.
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/EncryptRequest'
+        required: true
+      responses:
+        '200':
+          description: Ciphertext produced by encryption.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/EncryptResponse'
+        '400':
+          description: Bad request error.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '401':
+          description: Unauthorized
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '404':
+          description: Not found error.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '429':
+          description: Rate limit error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '500':
+          description: Internal server error.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+  /api/{okmsId}/v1/servicekey/{keyId}/decrypt:
+    post:
+      tags:
+        - Service Key API
+      summary: Decrypt data previously encrypted by Encrypt operation
+      description: |
+        |  Action IAM      | Description |
+        | ---------------- | ------------|
+        | okms:apikms:serviceKey/decrypt | Required to use this operation |
+      operationId: Decrypt
+      parameters:
+        - $ref: '#/components/parameters/okmsId'
+        - $ref: '#/components/parameters/servicekeyPath'
+      requestBody:
+        description: Body payload.
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/DecryptRequest'
+        required: true
+      responses:
+        '200':
+          description: Plaintext produced by decryption.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/DecryptResponse'
+        '400':
+          description: Bad request error.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '401':
+          description: Unauthorized
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '404':
+          description: Not found error.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '429':
+          description: Rate limit error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '500':
+          description: Internal server error.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+  /api/{okmsId}/v1/servicekey/{keyId}/datakey:
+    post:
+      tags:
+        - Service Key API
+      summary: Generate data key enveloped by servicekey
+      description: >
+        |  Action IAM      | Description |
+
+        | ---------------- | ------------|
+
+        | okms:apikms:serviceKey/dataKey/create | Required to use this operation
+        |
+      operationId: GenerateDataKey
+      parameters:
+        - $ref: '#/components/parameters/okmsId'
+        - $ref: '#/components/parameters/servicekeyPath'
+      requestBody:
+        description: Data key generation request.
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/GenerateDataKeyRequest'
+        required: true
+      responses:
+        '201':
+          description: New data key encrypted blob and plaintext copy.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/GenerateDataKeyResponse'
+        '400':
+          description: Bad request error.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '401':
+          description: Unauthorized
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '404':
+          description: Not found error.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '429':
+          description: Rate limit error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '500':
+          description: Internal server error.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+  /api/{okmsId}/v1/servicekey/{keyId}/datakey/decrypt:
+    post:
+      tags:
+        - Service Key API
+      summary: Decrypt data key encrypted by service key
+      description: >
+        |  Action IAM      | Description |
+
+        | ---------------- | ------------|
+
+        | okms:apikms:serviceKey/dataKey/decrypt | Required to use this
+        operation |
+      operationId: DecryptDataKey
+      parameters:
+        - $ref: '#/components/parameters/okmsId'
+        - $ref: '#/components/parameters/servicekeyPath'
+      requestBody:
+        description: Body payload containing data key blob.
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/DecryptDataKeyRequest'
+        required: true
+      responses:
+        '200':
+          description: Plaintext data key, base64 encoded.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/DecryptDataKeyResponse'
+        '400':
+          description: Bad request error.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '401':
+          description: Unauthorized
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '404':
+          description: Not found error.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '429':
+          description: Rate limit error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '500':
+          description: Internal server error.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+  /api/{okmsId}/v1/servicekey/{keyId}/sign:
+    post:
+      tags:
+        - Service Key API
+      summary: Sign digest with service key
+      description: |
+        |  Action IAM      | Description |
+        | ---------------- | ------------|
+        | okms:apikms:serviceKey/sign | Required to use this operation |
+      operationId: Sign
+      parameters:
+        - $ref: '#/components/parameters/okmsId'
+        - $ref: '#/components/parameters/servicekeyPath'
+        - name: format
+          in: query
+          description: Signature format.
+          schema:
+            $ref: '#/components/schemas/SignatureFormats'
+      requestBody:
+        description: Body payload containing digest and algorithm spec.
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/SignRequest'
+        required: true
+      responses:
+        '200':
+          description: Signature of the content with the requested key
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SignResponse'
+        '400':
+          description: Bad request error.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '401':
+          description: Unauthorized
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '404':
+          description: Not found error.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '429':
+          description: Rate limit error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '500':
+          description: Internal server error.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+  /api/{okmsId}/v1/servicekey/{keyId}/verify:
+    post:
+      tags:
+        - Service Key API
+      summary: Verify signature
+      description: |
+        |  Action IAM      | Description |
+        | ---------------- | ------------|
+        | okms:apikms:serviceKey/verify | Required to use this operation |
+      operationId: Verify
+      parameters:
+        - $ref: '#/components/parameters/okmsId'
+        - $ref: '#/components/parameters/servicekeyPath'
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/VerifyRequest'
+        required: true
+      responses:
+        '200':
+          description: Result of the verification of the signature
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/VerifyResponse'
+        '400':
+          description: Bad request error.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '401':
+          description: Unauthorized
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '404':
+          description: Not found error.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '429':
+          description: Rate limit error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '500':
+          description: Internal server error.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+  /api/{okmsId}/v1/servicekey/{keyId}:
+    delete:
+      tags:
+        - Service Key API
+      summary: Delete service key
+      description: |
+        |  Action IAM      | Description |
+        | ---------------- | ------------|
+        | okms:apikms:serviceKey/delete | Required to use this operation |
+      operationId: DeleteServiceKey
+      parameters:
+        - $ref: '#/components/parameters/okmsId'
+        - $ref: '#/components/parameters/servicekeyPath'
+        - $ref: '#/components/parameters/force'
+      responses:
+        '204':
+          description: Service key is deleted
+        '400':
+          description: "Bad request error, or OBJECT_IN_USE: the object is used by OVHcloud services (retry with force=true)"
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '401':
+          description: Unauthorized.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '404':
+          description: Not found error.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '429':
+          description: Rate limit error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '500':
+          description: Internal server error.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+    get:
+      tags:
+        - Service Key API
+      summary: Get service key metadata, or export key material in wrapped form
+      description: >
+        |  Action IAM      | Description |
+
+        | ---------------- | ------------|
+
+        | okms:apikms:serviceKey/get | Required on the key being exported |
+
+        | okms:apikms:serviceKey/wrapKey | Required on the transport key when
+        `wrapKey` is provided |
+      operationId: GetServiceKey
+      parameters:
+        - $ref: '#/components/parameters/okmsId'
+        - $ref: '#/components/parameters/servicekeyPath'
+        - name: format
+          in: query
+          description: >-
+            Formatting options for key representation. Ignored in wrapped-export
+            mode.
+          schema:
+            $ref: '#/components/schemas/KeyFormats'
+        - name: wrappingKeyId
+          in: query
+          description: >-
+            ID of the transport (wrapping) key. When present, triggers
+            wrapped-export mode: key material is encrypted with this key and
+            returned in `wrappedKeys`. Must reference a SOFTWARE or HSM key in the same
+            domain that has the `wrapKey` usage. When the key to export is an HSM
+            key, the transport key must also be an HSM key.
+          required: false
+          schema:
+            type: string
+            format: uuid
+        - name: wrappedKeyFormat
+          in: query
+          description: >-
+            Format of the plaintext key material before wrapping. Required when
+            `wrappingKeyId` is present.
+          required: false
+          schema:
+            $ref: '#/components/schemas/KeyFormatTypes'
+        - name: wrappingAlgorithm
+          in: query
+          description: >-
+            Wrapping algorithm to use. Must be compatible with the
+            `wrappingKeyId`. Required when `wrappingKeyId` is present.
+          required: false
+          schema:
+            $ref: '#/components/schemas/WrappingAlgorithms'
+      responses:
+        '200':
+          description: >-
+            Service key metadata, or wrapped key material when `wrappingKeyId`
+            is provided.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/GetServiceKeyResponse'
+        '400':
+          description: Bad request error.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '401':
+          description: Unauthorized
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '403':
+          description: Operation is not authorized.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '404':
+          description: Not found error.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '429':
+          description: Rate limit error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '500':
+          description: Internal server error.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+    patch:
+      tags:
+        - Service Key API
+      summary: Patch service key metadata
+      description: >
+        |  Action IAM      | Description |
+
+        | ---------------- | ------------|
+
+        | okms:apikms:serviceKey/update | Required to update name and/or
+        extractable attribute |
+      operationId: PatchServiceKey
+      parameters:
+        - $ref: '#/components/parameters/okmsId'
+        - $ref: '#/components/parameters/servicekeyPath'
+      requestBody:
+        description: Request payload.
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PatchServiceKeyRequest'
+          text/json:
+            schema:
+              $ref: '#/components/schemas/PatchServiceKeyRequest'
+          application/*+json:
+            schema:
+              $ref: '#/components/schemas/PatchServiceKeyRequest'
+        required: true
+      responses:
+        '200':
+          description: Service key metadata.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/GetServiceKeyResponse'
+        '400':
+          description: Bad request error.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '401':
+          description: Unauthorized
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '404':
+          description: Not found error.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '429':
+          description: Rate limit error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '500':
+          description: Internal server error.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+  /api/{okmsId}/v1/servicekey/{keyId}/activate:
+    post:
+      tags:
+        - Service Key API
+      summary: Activate service key
+      description: >
+        |  Action IAM      | Description |
+
+        | ---------------- | ------------|
+
+        | okms:apikms:serviceKey/activate | Required to use this operation |
+
+
+        Moves the key back to the `active` state from `deactivated` or
+        `compromised`. The
+
+        deactivation date, the compromise dates and the revocation reason are
+        cleared, and a new
+
+        activation date is set.
+
+
+        Only an active key can be used for cryptographic operations, so
+        activation restores them
+
+        all: `encrypt`, `decrypt`, `sign`, `verify`, `datakey`,
+        `datakey/decrypt`, and using the key
+
+        to wrap or unwrap another key. A key is already active when it is
+        created, so this operation
+
+        is normally only needed to undo a deactivation.
+      operationId: ActivateServiceKey
+      parameters:
+        - $ref: '#/components/parameters/okmsId'
+        - $ref: '#/components/parameters/servicekeyPath'
+      responses:
+        '204':
+          description: Service key is activated
+        '400':
+          description: Bad request error.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '401':
+          description: Unauthorized
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '404':
+          description: Not found error.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '429':
+          description: Rate limit error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '500':
+          description: Internal server error.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+  /api/{okmsId}/v1/servicekey/{keyId}/deactivate:
+    post:
+      tags:
+        - Service Key API
+      summary: Deactivate service key
+      description: >
+        |  Action IAM      | Description |
+
+        | ---------------- | ------------|
+
+        | okms:apikms:serviceKey/deactivate | Required to use this operation |
+
+
+        Moves the key to the `deactivated` state, or to `compromised` when the
+        revocation reason is
+
+        `key_compromise` or `ca_compromise`.
+
+
+        In both states no cryptographic operation is possible any more:
+        `encrypt`, `decrypt`,
+
+        `sign`, `verify`, `datakey`, `datakey/decrypt`, and using the key to
+        wrap or unwrap another
+
+        key are all rejected with `400`. Data encrypted under this key can only
+        be decrypted again
+
+        after the key is activated.
+
+
+        The key itself stays available: its metadata can be read and patched,
+        and it can be
+
+        activated again. Deletion requires a deactivated or compromised key, so
+        this is also the
+
+        step that makes `DELETE /servicekey/{keyId}` possible.
+      operationId: DeactivateServiceKey
+      parameters:
+        - $ref: '#/components/parameters/okmsId'
+        - $ref: '#/components/parameters/servicekeyPath'
+      requestBody:
+        description: Request body.
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/DeactivateServicekeyRequest'
+        required: true
+      responses:
+        '204':
+          description: Service key is deactivated
+        '400':
+          description: Bad request error.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '401':
+          description: Unauthorized
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '404':
+          description: Not found error.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '429':
+          description: Rate limit error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '500':
+          description: Internal server error.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+  /api/{okmsId}/v1/serviceKeyDependency:
+    get:
+      tags:
+        - Service Key API
+      summary: List the OVHcloud services that provide or use the domain's service keys
+      description: |
+        Only keys with at least one dependency are listed.
+
+        |  Action IAM      | Description |
+        | ---------------- | ------------|
+        | okms:apikms:serviceKeyDependency/get | Required to use this operation |
+      operationId: ListServiceKeyDependencies
+      parameters:
+        - $ref: '#/components/parameters/okmsId'
+        - $ref: '#/components/parameters/paginationSize'
+        - $ref: '#/components/parameters/paginationCursor'
+        - name: keyId
+          in: query
+          description: Only this key
+          required: false
+          schema:
+            type: string
+            format: uuid
+        - $ref: '#/components/parameters/dependencyUrnFilter'
+        - $ref: '#/components/parameters/dependencyTypeFilter'
+      responses:
+        '200':
+          description: Dependencies of the domain's service keys
+          headers:
+            X-Pagination-Cursor-Next:
+              description: continuation token if list is not complete.
+              schema:
+                type: string
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ListServiceKeyDependencyResponse'
+        '400':
+          description: Bad request error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '401':
+          description: Unauthorized
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '403':
+          description: Forbidden
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '429':
+          description: Rate limit error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '500':
+          description: Internal server error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+  /api/{okmsId}/v1/random:
+    get:
+      tags:
+        - Service Key API
+      summary: Generate random bytes sequence
+      description: |
+        |  Action IAM      | Description |
+        | ---------------- | ------------|
+        | okms:apikms:random/get | Required to use this operation |
+      operationId: GenerateRandomBytes
+      parameters:
+        - $ref: '#/components/parameters/okmsId'
+        - name: length
+          in: query
+          description: Number of bytes to generate.
+          schema:
+            maximum: 4096
+            minimum: 1
+            type: integer
+            format: uint32
+            default: 1
+      responses:
+        '200':
+          description: Random bytes sequence.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/GetRandomResponse'
+        '400':
+          description: Bad request error.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '401':
+          description: Unauthorized
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '404':
+          description: Not found error.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '429':
+          description: Rate limit error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '500':
+          description: Internal server error.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+  /api/{okmsId}/v2/secret:
+    get:
+      tags:
+        - Secret API
+      summary: List all secrets
+      description: |
+        |  Action IAM      | Description |
+        | ---------------- | ------------|
+        | okms:apikms:secret/get | Required on each secret to list |
+      operationId: ListSecretV2
+      parameters:
+        - $ref: '#/components/parameters/okmsId'
+        - $ref: '#/components/parameters/paginationSize'
+        - $ref: '#/components/parameters/paginationCursor'
+      responses:
+        '200':
+          description: List of all secrets
+          headers:
+            X-Pagination-Cursor-Next:
+              description: continuation token if list is not complete.
+              schema:
+                type: string
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ListSecretV2Response'
+        '400':
+          description: Bad request error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '401':
+          description: Unauthorized
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '404':
+          description: Not found error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '429':
+          description: Rate limit error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '500':
+          description: Internal server error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+    post:
+      tags:
+        - Secret API
+      summary: Create a secret
+      description: |
+        |  Action IAM      | Description |
+        | ---------------- | ------------|
+        | okms:apikms:secret/create | Required to use this operation |
+      operationId: PostSecretV2
+      parameters:
+        - $ref: '#/components/parameters/okmsId'
+      requestBody:
+        description: Request body.
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PostSecretV2Request'
+        required: true
+      responses:
+        '200':
+          description: Created secret metadata
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PostSecretV2Response'
+        '400':
+          description: Bad request error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '401':
+          description: Unauthorized
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '404':
+          description: Not found error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '429':
+          description: Rate limit error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '500':
+          description: Internal server error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+  /api/{okmsId}/v2/secret/{path}:
+    get:
+      tags:
+        - Secret API
+      summary: Retrieve a secret
+      description: |
+        |  Action IAM      | Description |
+        | ---------------- | ------------|
+        | okms:apikms:secret/get | Required to use this operation |
+        | okms:apikms:secret/version/getData | Required to get version data |
+      operationId: GetSecretV2
+      parameters:
+        - $ref: '#/components/parameters/okmsId'
+        - $ref: '#/components/parameters/secretPath'
+        - name: version
+          in: query
+          description: Secret version. If not set, the latest version will be returned.
+          required: false
+          schema:
+            type: integer
+            format: uint32
+            minimum: 1
+            maximum: 24000
+          example: 3
+        - name: includeData
+          in: query
+          description: Secret data.
+          required: false
+          schema:
+            type: boolean
+          example: false
+      responses:
+        '200':
+          description: Version of the Secret
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/GetSecretV2Response'
+        '400':
+          description: Bad request error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '401':
+          description: Unauthorized
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '404':
+          description: Not found error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '429':
+          description: Rate limit error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '500':
+          description: Internal server error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+    put:
+      tags:
+        - Secret API
+      summary: Update a secret
+      description: >
+        |  Action IAM      | Description |
+
+        | ---------------- | ------------|
+
+        | okms:apikms:secret/version/create | Required to update secret data |
+
+        | okms:apikms:secret/updateMetadata | Required to update secret metadata
+        |
+      operationId: PutSecretV2
+      parameters:
+        - $ref: '#/components/parameters/okmsId'
+        - $ref: '#/components/parameters/secretPath'
+        - $ref: '#/components/parameters/force'
+        - name: cas
+          in: query
+          description: >-
+            Current secret version number. When the “cas” (Check and set) is
+            specified, the current version of the secret is verified before
+            updating it. In order for a write to be successful,“cas” must be set
+            to the current version of the secret.
+          required: false
+          schema:
+            type: integer
+            format: uint32
+            minimum: 0
+            maximum: 24000
+          example: 3
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PutSecretV2Request'
+        required: true
+      responses:
+        '200':
+          description: Secret metadata
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PutSecretV2Response'
+        '400':
+          description: "Bad request error, or OBJECT_IN_USE: the object is used by OVHcloud services (retry with force=true)"
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '401':
+          description: Unauthorized
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '404':
+          description: Not found error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '429':
+          description: Rate limit error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '500':
+          description: Internal server error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+    delete:
+      tags:
+        - Secret API
+      summary: Delete a secret and all its versions
+      description: |
+        |  Action IAM      | Description |
+        | ---------------- | ------------|
+        | okms:apikms:secret/delete | Required to use this operation |
+      operationId: DeleteSecretV2
+      parameters:
+        - $ref: '#/components/parameters/okmsId'
+        - $ref: '#/components/parameters/secretPath'
+        - $ref: '#/components/parameters/force'
+      responses:
+        '204':
+          description: Secret is deleted
+        '400':
+          description: "Bad request error, or OBJECT_IN_USE: the object is used by OVHcloud services (retry with force=true)"
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '401':
+          description: Unauthorized
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '404':
+          description: Not found error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '429':
+          description: Rate limit error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '500':
+          description: Internal server error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+  /api/{okmsId}/v2/secret/{path}/version:
+    get:
+      tags:
+        - Secret API
+      summary: Retrieve all secret versions
+      description: >
+        |  Action IAM      | Description |
+
+        | ---------------- | ------------|
+
+        | okms:apikms:secret/get | Only the secret you have the right on will be
+        displayed |
+      operationId: ListSecretVersionV2
+      parameters:
+        - $ref: '#/components/parameters/okmsId'
+        - $ref: '#/components/parameters/paginationSize'
+        - $ref: '#/components/parameters/paginationCursor'
+        - $ref: '#/components/parameters/secretPath'
+      responses:
+        '200':
+          description: Secret versions
+          headers:
+            X-Pagination-Cursor-Next:
+              description: continuation token if list is not complete.
+              schema:
+                type: string
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ListSecretVersionV2Response'
+        '400':
+          description: Bad request error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '401':
+          description: Unauthorized
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '404':
+          description: Not found error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '429':
+          description: Rate limit error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '500':
+          description: Internal server error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+    post:
+      tags:
+        - Secret API
+      summary: Create a secret version
+      description: |
+        |  Action IAM      | Description |
+        | ---------------- | ------------|
+        | okms:apikms:secret/version/create | Required to use this operation |
+      operationId: PostSecretVersionV2
+      parameters:
+        - $ref: '#/components/parameters/okmsId'
+        - $ref: '#/components/parameters/secretPath'
+        - $ref: '#/components/parameters/force'
+        - name: cas
+          in: query
+          description: >-
+            Current secret version number. When the “cas” (Check and set) is
+            specified, the current version of the secret is verified before
+            updating it. In order for a write to be successful,“cas” must be set
+            to the current version of the secret.
+          required: false
+          schema:
+            type: integer
+            format: uint32
+            minimum: 0
+            maximum: 24000
+          example: 3
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PostSecretVersionV2Request'
+        required: true
+      responses:
+        '200':
+          description: Version of the Secret
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SecretV2Version'
+        '400':
+          description: "Bad request error, or OBJECT_IN_USE: the object is used by OVHcloud services (retry with force=true)"
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '401':
+          description: Unauthorized
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '404':
+          description: Not found error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '429':
+          description: Rate limit error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '500':
+          description: Internal server error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+  /api/{okmsId}/v2/secret/{path}/version/{version}:
+    get:
+      tags:
+        - Secret API
+      summary: Retrieve a secret version
+      description: |
+        |  Action IAM      | Description |
+        | ---------------- | ------------|
+        | okms:apikms:secret/get | Required to use this operation |
+        | okms:apikms:secret/version/getData | Required to get version data |
+      operationId: GetSecretVersionV2
+      parameters:
+        - $ref: '#/components/parameters/okmsId'
+        - $ref: '#/components/parameters/secretPath'
+        - name: version
+          in: path
+          description: Secret version.
+          required: true
+          schema:
+            type: integer
+            format: uint32
+            minimum: 1
+            maximum: 24000
+          example: 3
+        - name: includeData
+          in: query
+          description: Secret data.
+          required: false
+          schema:
+            type: boolean
+          example: false
+      responses:
+        '200':
+          description: Version of the Secret
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SecretV2Version'
+        '400':
+          description: Bad request error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '401':
+          description: Unauthorized
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '404':
+          description: Not found error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '429':
+          description: Rate limit error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '500':
+          description: Internal server error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+    put:
+      tags:
+        - Secret API
+      summary: Update a secret version
+      description: >
+        |  Action IAM      | Description |
+
+        | ---------------- | ------------|
+
+        | okms:apikms:secret/version/delete | Required to delete a secret
+        version |
+
+        | okms:apikms:secret/version/activate | Required to activate a secret
+        version |
+
+        | okms:apikms:secret/version/deactivate | Required to deactivate a
+        secret version |
+      operationId: PutSecretVersionV2
+      parameters:
+        - $ref: '#/components/parameters/okmsId'
+        - $ref: '#/components/parameters/secretPath'
+        - $ref: '#/components/parameters/force'
+        - name: version
+          in: path
+          description: Secret version.
+          required: true
+          schema:
+            type: integer
+            format: uint32
+            minimum: 1
+            maximum: 24000
+          example: 3
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PutSecretVersionV2Request'
+        required: true
+      responses:
+        '200':
+          description: Version of the Secret
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SecretV2Version'
+        '400':
+          description: "Bad request error, or OBJECT_IN_USE: the object is used by OVHcloud services (retry with force=true)"
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '401':
+          description: Unauthorized
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '404':
+          description: Not found error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '429':
+          description: Rate limit error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '500':
+          description: Internal server error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+  /api/{okmsId}/v2/secretConfig:
+    get:
+      tags:
+        - Secret API
+      summary: Retrieve secrets configuration
+      description: |
+        |  Action IAM      | Description |
+        | ---------------- | ------------|
+        | okms:apikms:secretConfig/get | Required to use this operation |
+      operationId: GetSecretConfigV2
+      parameters:
+        - $ref: '#/components/parameters/okmsId'
+      responses:
+        '200':
+          description: Settings
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/GetSecretConfigV2Response'
+        '400':
+          description: Bad request error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '401':
+          description: Unauthorized
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '404':
+          description: Not found error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '429':
+          description: Rate limit error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '500':
+          description: Internal server error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+    put:
+      tags:
+        - Secret API
+      summary: Update secrets configuration
+      description: |
+        |  Action IAM      | Description |
+        | ---------------- | ------------|
+        | okms:apikms:secretConfig/update |  Required to use this operation |
+      operationId: PutSecretConfigV2
+      parameters:
+        - $ref: '#/components/parameters/okmsId'
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PutSecretConfigV2Request'
+        required: true
+      responses:
+        '200':
+          description: Settings
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PutSecretConfigV2Response'
+        '400':
+          description: Bad request error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '401':
+          description: Unauthorized
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '404':
+          description: Not found error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '429':
+          description: Rate limit error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '500':
+          description: Internal server error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+  /api/{okmsId}/v2/secretDependency:
+    get:
+      tags:
+        - Secret API
+      summary: List the OVHcloud services that provide or use the domain's secrets
+      description: |
+        Only secrets with at least one dependency are listed.
+
+        |  Action IAM      | Description |
+        | ---------------- | ------------|
+        | okms:apikms:secretDependency/get | Required to use this operation |
+      operationId: ListSecretDependencies
+      parameters:
+        - $ref: '#/components/parameters/okmsId'
+        - $ref: '#/components/parameters/paginationSize'
+        - $ref: '#/components/parameters/paginationCursor'
+        - name: path
+          in: query
+          description: Only this secret
+          required: false
+          schema:
+            type: string
+            maxLength: 255
+        - $ref: '#/components/parameters/dependencyUrnFilter'
+        - $ref: '#/components/parameters/dependencyTypeFilter'
+      responses:
+        '200':
+          description: Dependencies of the domain's secrets
+          headers:
+            X-Pagination-Cursor-Next:
+              description: continuation token if list is not complete.
+              schema:
+                type: string
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ListSecretDependencyResponse'
+        '400':
+          description: Bad request error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '401':
+          description: Unauthorized
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '403':
+          description: Forbidden
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '429':
+          description: Rate limit error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '500':
+          description: Internal server error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+  /api/{okmsId}/v1/secret/config:
+    get:
+      tags:
+        - Secret API (Hashicorp Vault KV2 compliant)
+      summary: Read KV engine configuration
+      description: |
+        |  Action IAM      | Description |
+        | ---------------- | ------------|
+        | okms:apikms:secretConfig/get | Required to use this operation |
+      operationId: GetSecretConfig
+      parameters:
+        - $ref: '#/components/parameters/okmsId'
+      responses:
+        '200':
+          description: Settings
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/GetConfigResponse'
+        '400':
+          description: Operation error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '401':
+          description: Unauthorized
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '404':
+          description: Not found error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '429':
+          description: Rate limit error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '500':
+          description: Internal server error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+    post:
+      tags:
+        - Secret API (Hashicorp Vault KV2 compliant)
+      summary: Configure the KV engine
+      description: |
+        |  Action IAM      | Description |
+        | ---------------- | ------------|
+        | okms:apikms:secretConfig/update | Required to use this operation |
+      operationId: PostSecretConfig
+      parameters:
+        - $ref: '#/components/parameters/okmsId'
+      requestBody:
+        description: Parameters to change
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PostConfigRequest'
+        required: true
+      responses:
+        '204':
+          description: Engine is configured
+        '400':
+          description: Bad request error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '401':
+          description: Unauthorized
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '404':
+          description: Not found error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '429':
+          description: Rate limit error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '500':
+          description: Internal server error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+  /api/{okmsId}/v1/secret/data/{path}:
+    post:
+      tags:
+        - Secret API (Hashicorp Vault KV2 compliant)
+      summary: Create/update secret
+      description: >
+        |  Action IAM      | Description |
+
+        | ---------------- | ------------|
+
+        | okms:apikms:secret/create | Required when creating a new secret |
+
+        | okms:apikms:secret/version/create | Required when creating a new
+        secret version |
+      operationId: PostSecretRequest
+      parameters:
+        - $ref: '#/components/parameters/okmsId'
+        - $ref: '#/components/parameters/secretPath'
+        - $ref: '#/components/parameters/force'
+      requestBody:
+        description: Secret json data to be created
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PostSecretRequest'
+        required: true
+      responses:
+        '200':
+          description: Created secret metadata
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PostSecretResponse'
+        '400':
+          description: "Bad request error, or OBJECT_IN_USE: the object is used by OVHcloud services (retry with force=true)"
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '401':
+          description: Unauthorized
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '404':
+          description: Not found error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '429':
+          description: Rate limit error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '500':
+          description: Internal server error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+    get:
+      tags:
+        - Secret API (Hashicorp Vault KV2 compliant)
+      summary: Read secret version
+      description: |
+        |  Action IAM      | Description |
+        | ---------------- | ------------|
+        | okms:apikms:secret/version/getData |Required to use this operation |
+      operationId: GetSecretRequest
+      parameters:
+        - $ref: '#/components/parameters/okmsId'
+        - $ref: '#/components/parameters/secretPath'
+        - name: version
+          in: query
+          description: Version of the secret requested
+          schema:
+            type: integer
+            format: uint32
+            minimum: 1
+          example: 1
+      responses:
+        '200':
+          description: Secret data
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/GetSecretResponse'
+        '400':
+          description: Bad request error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '401':
+          description: Unauthorized
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '404':
+          description: Not found error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/GetErrorResponseWithMetadata'
+        '429':
+          description: Rate limit error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '500':
+          description: Internal server error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+    patch:
+      tags:
+        - Secret API (Hashicorp Vault KV2 compliant)
+      summary: Patch secret
+      description: |
+        |  Action IAM      | Description |
+        | ---------------- | ------------|
+        | okms:apikms:secret/version/create | Required to use this operation |
+      operationId: PatchSecretRequest
+      parameters:
+        - $ref: '#/components/parameters/okmsId'
+        - $ref: '#/components/parameters/secretPath'
+      requestBody:
+        description: Patch data for the secret
+        content:
+          application/merge-patch+json:
+            schema:
+              $ref: '#/components/schemas/PostSecretRequest'
+            example:
+              data:
+                foo: bar
+                zip:
+                  zap: '456'
+                baz:
+                  - abc
+                  - '123'
+              options:
+                cas: 1
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PostSecretRequest'
+            example:
+              data:
+                foo: bar
+                zip:
+                  zap: '456'
+                baz:
+                  - abc
+                  - '123'
+              options:
+                cas: 1
+        required: true
+      responses:
+        '200':
+          description: Secret metadata
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PatchSecretResponse'
+        '400':
+          description: Bad request error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '401':
+          description: Unauthorized
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '404':
+          description: Not found error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PatchErrorResponseWithMetadata'
+        '429':
+          description: Rate limit error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '500':
+          description: Internal server error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+    delete:
+      tags:
+        - Secret API (Hashicorp Vault KV2 compliant)
+      summary: Delete latest secret version
+      description: >
+        |  Action IAM      | Description |
+
+        | ---------------- | ------------|
+
+        | okms:apikms:secret/version/deactivate | Required to use this operation
+        |
+      operationId: DeleteSecretRequest
+      parameters:
+        - $ref: '#/components/parameters/okmsId'
+        - $ref: '#/components/parameters/secretPath'
+        - $ref: '#/components/parameters/force'
+      responses:
+        '204':
+          description: Secret version is deleted
+        '400':
+          description: "Bad request error, or OBJECT_IN_USE: the object is used by OVHcloud services (retry with force=true)"
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '401':
+          description: Unauthorized
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '404':
+          description: Not found error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '429':
+          description: Rate limit error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '500':
+          description: Internal server error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+  /api/{okmsId}/v1/secret/subkeys/{path}:
+    get:
+      tags:
+        - Secret API (Hashicorp Vault KV2 compliant)
+      summary: Read secret subkeys
+      description: |
+        |  Action IAM      | Description |
+        | ---------------- | ------------|
+        | okms:apikms:secret/subKeys/get | Required to use this operation |
+      operationId: GetSecretSubkeys
+      parameters:
+        - $ref: '#/components/parameters/okmsId'
+        - $ref: '#/components/parameters/secretPath'
+        - name: depth
+          in: query
+          description: Location of the secret
+          schema:
+            type: integer
+            format: uint32
+          example: 3
+        - name: version
+          in: query
+          description: Version of the secret requested
+          schema:
+            type: integer
+            format: uint32
+            minimum: 1
+          example: 1
+      responses:
+        '200':
+          description: Secret data keys
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/GetSecretSubkeysResponse'
+        '400':
+          description: Bad request error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '401':
+          description: Unauthorized
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '404':
+          description: Not found error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '429':
+          description: Rate limit error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '500':
+          description: Internal server error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+  /api/{okmsId}/v1/secret/delete/{path}:
+    post:
+      tags:
+        - Secret API (Hashicorp Vault KV2 compliant)
+      summary: Delete secret versions
+      description: >
+        |  Action IAM      | Description |
+
+        | ---------------- | ------------|
+
+        | okms:apikms:secret/version/deactivate | Required to use this operation
+        |
+      operationId: DeleteSecretVersions
+      parameters:
+        - $ref: '#/components/parameters/okmsId'
+        - $ref: '#/components/parameters/secretPath'
+        - $ref: '#/components/parameters/force'
+      requestBody:
+        description: Request payload
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/SecretVersionsRequest'
+      responses:
+        '204':
+          description: Secret versions are deleted
+        '400':
+          description: "Bad request error, or OBJECT_IN_USE: the object is used by OVHcloud services (retry with force=true)"
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '401':
+          description: Unauthorized
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '404':
+          description: Not found error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '429':
+          description: Rate limit error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '500':
+          description: Internal server error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+  /api/{okmsId}/v1/secret/undelete/{path}:
+    post:
+      tags:
+        - Secret API (Hashicorp Vault KV2 compliant)
+      summary: Undelete secret versions
+      description: |
+        |  Action IAM      | Description |
+        | ---------------- | ------------|
+        | okms:apikms:secret/version/activate | Required to use this operation |
+      operationId: PostSecretUndelete
+      parameters:
+        - $ref: '#/components/parameters/okmsId'
+        - $ref: '#/components/parameters/secretPath'
+      requestBody:
+        description: Request payload
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/SecretVersionsRequest'
+      responses:
+        '204':
+          description: Secret is undeleted
+        '400':
+          description: Bad request error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '401':
+          description: Unauthorized
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '404':
+          description: Not found error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '429':
+          description: Rate limit error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '500':
+          description: Internal server error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+  /api/{okmsId}/v1/secret/destroy/{path}:
+    put:
+      tags:
+        - Secret API (Hashicorp Vault KV2 compliant)
+      summary: Destroy secret versions
+      description: |
+        |  Action IAM      | Description |
+        | ---------------- | ------------|
+        | okms:apikms:secret/version/delete | Required to use this operation |
+      operationId: PutSecretDestroy
+      parameters:
+        - $ref: '#/components/parameters/okmsId'
+        - $ref: '#/components/parameters/secretPath'
+        - $ref: '#/components/parameters/force'
+      requestBody:
+        description: Request payload
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/SecretVersionsRequest'
+      responses:
+        '204':
+          description: Secret is destroyed
+        '400':
+          description: "Bad request error, or OBJECT_IN_USE: the object is used by OVHcloud services (retry with force=true)"
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '401':
+          description: Unauthorized
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '404':
+          description: Not found error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '429':
+          description: Rate limit error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '500':
+          description: Internal server error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+  /api/{okmsId}/v1/secret/metadata:
+    get:
+      tags:
+        - Secret API (Hashicorp Vault KV2 compliant)
+      summary: List secrets
+      description: |
+        |  Action IAM      | Description |
+        | ---------------- | ------------|
+        | okms:apikms:secret/get | Required on each secret to list |
+      operationId: ListSecretsMetadata
+      parameters:
+        - $ref: '#/components/parameters/okmsId'
+        - $ref: '#/components/parameters/paginationSize'
+        - $ref: '#/components/parameters/paginationCursor'
+      responses:
+        '200':
+          description: List of secret
+          headers:
+            X-Pagination-Cursor-Next:
+              description: continuation token if list is not complete.
+              schema:
+                type: string
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/GetMetadataResponse'
+        '400':
+          description: Bad request error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '401':
+          description: Unauthorized
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '404':
+          description: Not found error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '429':
+          description: Rate limit error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '500':
+          description: Internal server error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+  /api/{okmsId}/v1/secret/metadata/{path}:
+    get:
+      tags:
+        - Secret API (Hashicorp Vault KV2 compliant)
+      summary: Read secret metadata or list secrets
+      description: |
+        |  Action IAM      | Description |
+        | ---------------- | ------------|
+        | okms:apikms:secret/get | Required on each secret to list |
+      operationId: GetSecretsMetadata
+      parameters:
+        - $ref: '#/components/parameters/okmsId'
+        - $ref: '#/components/parameters/secretPath'
+        - name: list
+          in: query
+          description: Return a list of secrets instead of metadata if set to true
+          schema:
+            type: boolean
+            default: false
+        - $ref: '#/components/parameters/paginationSize'
+        - $ref: '#/components/parameters/paginationCursor'
+      responses:
+        '200':
+          description: List of secret at requested level
+          headers:
+            X-Pagination-Cursor-Next:
+              description: continuation token if list is not complete.
+              schema:
+                type: string
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/GetMetadataResponse'
+        '400':
+          description: Bad request error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '401':
+          description: Unauthorized
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '404':
+          description: Not found error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '429':
+          description: Rate limit error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '500':
+          description: Internal server error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+    post:
+      tags:
+        - Secret API (Hashicorp Vault KV2 compliant)
+      summary: Update secret metadata
+      description: |
+        |  Action IAM      | Description |
+        | ---------------- | ------------|
+        | okms:apikms:secret/updateMetadata | Required to use this operation |
+      operationId: PostSecretMetadata
+      parameters:
+        - $ref: '#/components/parameters/okmsId'
+        - $ref: '#/components/parameters/secretPath'
+      requestBody:
+        description: Request payload
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/SecretUpdatableMetadata'
+        required: true
+      responses:
+        '200':
+          description: Metadata is created/updated
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Warnings'
+        '204':
+          description: Metadata is created/updated
+        '400':
+          description: Bad request error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '401':
+          description: Unauthorized
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '404':
+          description: Not found error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '429':
+          description: Rate limit error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '500':
+          description: Internal server error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+    patch:
+      tags:
+        - Secret API (Hashicorp Vault KV2 compliant)
+      summary: Update secret metadata
+      description: |
+        |  Action IAM      | Description |
+        | ---------------- | ------------|
+        | okms:apikms:secret/updateMetadata | Required to use this operation |
+      operationId: PatchSecretMetadata
+      parameters:
+        - $ref: '#/components/parameters/okmsId'
+        - $ref: '#/components/parameters/secretPath'
+      requestBody:
+        description: Request payload
+        content:
+          application/merge-patch+json:
+            schema:
+              $ref: '#/components/schemas/SecretUpdatableMetadata'
+          application/json:
+            schema:
+              $ref: '#/components/schemas/SecretUpdatableMetadata'
+      responses:
+        '200':
+          description: Metadata is created/updated
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Warnings'
+        '204':
+          description: Metadata is updated
+        '400':
+          description: Bad request error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '401':
+          description: Unauthorized
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '404':
+          description: Not found error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '429':
+          description: Rate limit error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '500':
+          description: Internal server error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+    delete:
+      tags:
+        - Secret API (Hashicorp Vault KV2 compliant)
+      summary: Delete metadata and all versions
+      description: |
+        |  Action IAM      | Description |
+        | ---------------- | ------------|
+        | okms:apikms:secret/delete | Required to use this operation |
+      operationId: DeleteSecretMetadata
+      parameters:
+        - $ref: '#/components/parameters/okmsId'
+        - $ref: '#/components/parameters/secretPath'
+        - $ref: '#/components/parameters/force'
+      responses:
+        '204':
+          description: Secret and all versions are deleted
+        '400':
+          description: "Bad request error, or OBJECT_IN_USE: the object is used by OVHcloud services (retry with force=true)"
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '401':
+          description: Unauthorized
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '404':
+          description: Not found error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '429':
+          description: Rate limit error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '500':
+          description: Internal server error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+components:
+  parameters:
+    okmsId:
+      name: okmsId
+      in: path
+      description: Id of OKMS
+      required: true
+      schema:
+        type: string
+        format: uuid
+    force:
+      name: force
+      in: query
+      description: >-
+        Proceed even when OVHcloud services use the object or the version (the request is refused with
+        OBJECT_IN_USE otherwise). A secret's current version is used by the services pinned to it and by those
+        that follow it. Their dependencies on it are removed, except for the services that follow the current
+        version: they keep using the secret. On the Vault-compatible API this is a KMS extension.
+      required: false
+      schema:
+        type: boolean
+        default: false
+    paginationSize:
+      name: X-Pagination-Size
+      in: header
+      description: Maximum number of results returned in one call.
+      required: false
+      schema:
+        maximum: 100
+        minimum: 10
+        type: integer
+        format: uint32
+        default: 100
+    paginationCursor:
+      name: X-Pagination-Cursor
+      in: header
+      description: Page cursor to use as offset.
+      required: false
+      schema:
+        type: string
+        format: base64url
+    dependencyUrnFilter:
+      name: urn
+      in: query
+      description: Only objects whose URN, or the URN of their provider or of a consumer, contains this value (case-insensitive)
+      required: false
+      schema:
+        type: string
+        minLength: 1
+        maxLength: 200
+        example: 'volume/5e0f'
+    dependencyTypeFilter:
+      name: type
+      in: query
+      description: Only objects whose provider or a consumer has a service type containing this value (case-insensitive)
+      required: false
+      schema:
+        type: string
+        pattern: ^[A-Za-z0-9/]{1,50}$
+        example: database
+    secretPath:
+      name: path
+      in: path
+      description: Location of the secret.
+      required: true
+      schema:
+        type: string
+        pattern: ^[a-zA-Z0-9_.:/=@%-]+$
+      example: foo/bar
+    servicekeyPath:
+      name: keyId
+      in: path
+      description: Id of service key.
+      required: true
+      schema:
+        type: string
+        format: uuid
+  securitySchemes:
+    personalAccessToken:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
+    oAuth2ClientCredentials:
+      type: oauth2
+      description: >-
+        This API uses OAuth 2 with the client credential grant flow. [More info
+        on service
+        accounts](https://help.ovhcloud.com/csm/en-manage-service-account?id=kb_article_view&sysparm_article=KB0059343)
+      flows:
+        clientCredentials:
+          tokenUrl: <token-url>
+          scopes:
+            all: Allow all operations
+  schemas:
+    CreateImportServiceKeyRequest:
+      required:
+        - name
+      type: object
+      properties:
+        id:
+          type: string
+          description: Optional user-defined key id (UUID)
+          nullable: true
+        name:
+          maxLength: 32
+          minLength: 1
+          type: string
+          description: Key friendly name
+        context:
+          maxLength: 64
+          type: string
+          description: Optional key context, utf8 text string
+        type:
+          $ref: '#/components/schemas/KeyTypes'
+        size:
+          $ref: '#/components/schemas/KeySizes'
+        curve:
+          $ref: '#/components/schemas/Curves'
+        operations:
+          maxItems: 32
+          type: array
+          items:
+            $ref: '#/components/schemas/CryptographicUsages'
+          description: Operations array specifies key usage
+          nullable: true
+        protectionLevel:
+          $ref: '#/components/schemas/ProtectionLevelEnum'
+          default: SOFTWARE
+          nullable: true
+        keys:
+          type: array
+          items:
+            $ref: '#/components/schemas/JsonWebKeyRequest'
+          description: Json Web Key Set representing keys in request
+          nullable: true
+        extractable:
+          type: boolean
+          description: >-
+            Whether the key material can be exported (plain or wrapped).
+            Default: false for generated keys, true for imported keys (`keys`
+            or `wrappedKeys`). Set it explicitly to false to import a
+            non-extractable key. The flag is one-way: once false it cannot be
+            turned back on.
+          nullable: true
+        wrappedKeys:
+          type: array
+          items:
+            $ref: '#/components/schemas/WrappedKeyEntry'
+          description: >-
+            Wrapped key material to unwrap and import. When present, triggers
+            wrapped-import mode: type, size, and curve are inferred from the
+            decrypted material.
+          nullable: true
+      additionalProperties: false
+      description: Create domain key model
+    ProtectionLevelEnum:
+      enum:
+        - SOFTWARE
+        - HSM
+      type: string
+      description: Should the key be created in HSM
+    ServiceKeyClassEnum:
+      enum:
+        - SECRET_KEY
+        - PUBLIC_KEY
+        - KEY_PAIR
+      type: string
+      description: >-
+        Kind of service key material: SECRET_KEY (symmetric), KEY_PAIR
+        (asymmetric with private and public parts), or PUBLIC_KEY (asymmetric,
+        public part only).
+    CryptographicUsages:
+      enum:
+        - sign
+        - verify
+        - encrypt
+        - decrypt
+        - wrapKey
+        - unwrapKey
+      type: string
+    Curves:
+      enum:
+        - P-256
+        - P-384
+        - P-521
+      type: string
+    DeactivateServicekeyRequest:
+      required:
+        - reason
+      type: object
+      properties:
+        reason:
+          $ref: '#/components/schemas/RevocationReasons'
+      additionalProperties: false
+      description: Request to deactivate a service key
+    DecryptDataKeyRequest:
+      required:
+        - key
+      type: object
+      properties:
+        key:
+          maxLength: 5000
+          minLength: 1
+          type: string
+          description: Encrypted data key blob, output of generate data key operations
+          format: jwe-token
+      additionalProperties: false
+      description: >-
+        Request to extract and decrypt data key from protobuffer key metadata
+        message
+    DecryptDataKeyResponse:
+      required:
+        - plaintext
+      type: object
+      properties:
+        plaintext:
+          minLength: 1
+          type: string
+          description: Plaintext data key (base64 encoded bytes)
+          format: byte
+      additionalProperties: false
+      description: Response for data key decrypt operation
+    DecryptRequest:
+      required:
+        - ciphertext
+      type: object
+      properties:
+        ciphertext:
+          maxLength: 5464
+          minLength: 1
+          type: string
+          description: Ciphertext for Decrypt operation
+          format: jwe-token
+        context:
+          maxLength: 64
+          type: string
+          description: >-
+            Optional additional context to be used for decryption if provided on
+            encryption
+          nullable: true
+      additionalProperties: false
+      description: Decrypt request model
+    DecryptResponse:
+      required:
+        - plaintext
+      type: object
+      properties:
+        plaintext:
+          minLength: 1
+          type: string
+          description: Decrypted ciphertext
+          format: byte
+      additionalProperties: false
+      description: Decrypt operation response model
+    DigitalSignatureAlgorithms:
+      enum:
+        - ES256
+        - ES384
+        - ES512
+        - RS256
+        - RS384
+        - RS512
+        - PS256
+        - PS384
+        - PS512
+      type: string
+    EncryptRequest:
+      required:
+        - plaintext
+      type: object
+      properties:
+        plaintext:
+          maxLength: 5464
+          minLength: 1
+          type: string
+          description: Plaintext for encryption
+          format: byte
+        context:
+          maxLength: 64
+          type: string
+          description: Optional additional authenticated data
+          nullable: true
+      additionalProperties: false
+      description: Encrypt request model
+    EncryptResponse:
+      required:
+        - ciphertext
+      type: object
+      properties:
+        ciphertext:
+          minLength: 1
+          type: string
+          description: Result of encrypt operation, ciphertext
+          format: jwe-token
+      additionalProperties: false
+      description: Encrypt operation response model
+    ErrorResponse:
+      type: object
+      properties:
+        error_id:
+          type: string
+          description: Error id
+          readOnly: true
+        error_code:
+          type: integer
+          description: Error code
+          format: int32
+          readOnly: true
+        errors:
+          type: array
+          items:
+            type: string
+          description: List with text error messages associated with ErrorId
+          readOnly: true
+        request_id:
+          type: string
+          description: Request id
+          readOnly: true
+          example: 79b66eba-273e-4f7a-b954-78ed7e70b85d
+      additionalProperties: false
+      description: API error response
+    PatchErrorResponseWithMetadata:
+      type: object
+      properties:
+        error_id:
+          type: string
+          description: Error id
+          readOnly: true
+        error_code:
+          type: integer
+          description: Error code
+          format: int32
+          readOnly: true
+        errors:
+          type: array
+          items:
+            type: string
+          description: List with text error messages associated with ErrorId
+          readOnly: true
+        request_id:
+          type: string
+          description: Request id
+          readOnly: true
+          example: 79b66eba-273e-4f7a-b954-78ed7e70b85d
+        data:
+          $ref: '#/components/schemas/SecretVersionMetadata'
+    GetErrorResponseWithMetadata:
+      type: object
+      properties:
+        error_id:
+          type: string
+          description: Error id
+          readOnly: true
+        error_code:
+          type: integer
+          description: Error code
+          format: int32
+          readOnly: true
+        errors:
+          type: array
+          items:
+            type: string
+          description: List with text error messages associated with ErrorId
+          readOnly: true
+        request_id:
+          type: string
+          description: Request id
+          readOnly: true
+          example: 79b66eba-273e-4f7a-b954-78ed7e70b85d
+        data:
+          $ref: '#/components/schemas/SecretData'
+    GenerateDataKeyRequest:
+      required:
+        - size
+      type: object
+      properties:
+        name:
+          maxLength: 32
+          type: string
+          description: Key name
+          nullable: true
+        size:
+          maximum: 4096
+          minimum: 64
+          type: integer
+          description: Size of the key to be generated in bits
+          format: int32
+      additionalProperties: false
+      description: Generate data key shortcut helper
+    GenerateDataKeyResponse:
+      required:
+        - key
+      type: object
+      properties:
+        key:
+          minLength: 1
+          type: string
+          description: Data key blob (JWE token)
+          format: jwe-token
+        plaintext:
+          type: string
+          description: Plaintext key material (based64 encoded bytes)
+          format: byte
+      additionalProperties: false
+      description: Data key creation model
+    GetConfigResponse:
+      type: object
+      properties:
+        request_id:
+          type: string
+          nullable: true
+          example: a1a5477a-a4a2-42bb-bcc7-cf8428878d0b
+        data:
+          $ref: '#/components/schemas/PostConfigRequest'
+      additionalProperties: false
+      description: Get engine configuration
+    GetMetadataResponse:
+      type: object
+      properties:
+        request_id:
+          type: string
+          nullable: true
+          example: 79b66eba-273e-4f7a-b954-78ed7e70b85d
+        data:
+          $ref: '#/components/schemas/SecretMetadata'
+      additionalProperties: false
+      description: Get secret metadata values or list of keys
+    GetRandomResponse:
+      required:
+        - bytes
+      type: object
+      properties:
+        bytes:
+          minLength: 1
+          type: string
+          description: Random bytes string (base64 encoded)
+          format: byte
+      additionalProperties: false
+      description: Random bytes response model
+    GetSecretResponse:
+      type: object
+      properties:
+        request_id:
+          type: string
+          nullable: true
+          example: 7298c8ee-46ad-44a9-ae4b-6266d55132a3
+        data:
+          $ref: '#/components/schemas/SecretData'
+      additionalProperties: false
+      description: Response to get secret operation
+    GetSecretSubkeysResponse:
+      type: object
+      properties:
+        request_id:
+          type: string
+          nullable: true
+          example: 79b66eba-273e-4f7a-b954-78ed7e70b85d
+        data:
+          $ref: '#/components/schemas/SecretDataSubkeys'
+      additionalProperties: false
+      description: Get subkeys of the secret
+    DependencyItem:
+      type: object
+      required:
+        - type
+        - urn
+        - createdAt
+      properties:
+        type:
+          type: string
+          description: Type of the OVHcloud service, as declared by OVHcloud
+          example: publicCloudProject/volume
+        urn:
+          type: string
+          description: URN of the OVHcloud resource that provides or uses the object
+          example: 'urn:v1:eu:resource:publicCloudProject:pr0j/volume/5e0f'
+        additionalInfo:
+          type: string
+          description: Free text set by the OVHcloud service
+          example: encrypts volume vol-prod-01
+        version:
+          type: integer
+          format: int32
+          description: Version the consumer is pinned to. Absent when the consumer follows the current version, and for a provider.
+          example: 3
+        createdAt:
+          type: string
+          description: Time the dependency was declared
+          example: '2026-11-13T10:00:00Z'
+      additionalProperties: false
+      description: An OVHcloud service that provides or uses a service key or a secret
+    ServiceKeyDependency:
+      type: object
+      required:
+        - id
+      properties:
+        id:
+          type: string
+          format: uuid
+          description: Id of the service key
+        urn:
+          type: string
+          description: >-
+            URN of the service key, as used in IAM policies and audit logs. Absent when the IAM provider builds
+            no object URN for the domain.
+          example: 'urn:v1:eu:resource:okms:6f1d0000-0000-4000-8000-000000000001/serviceKey/a3f6c2de-5b1e-4c7a-9f0e-2d8b7c41e9a0'
+        provider:
+          $ref: '#/components/schemas/DependencyItem'
+        consumerCount:
+          type: integer
+          format: int32
+        consumers:
+          type: array
+          items:
+            $ref: '#/components/schemas/DependencyItem'
+      additionalProperties: false
+      description: Dependencies of one service key
+    ListServiceKeyDependencyResponse:
+      type: array
+      items:
+        $ref: '#/components/schemas/ServiceKeyDependency'
+    SecretDependency:
+      type: object
+      required:
+        - path
+      properties:
+        path:
+          type: string
+          description: Secret identifier
+          example: app/db/password
+        urn:
+          type: string
+          description: >-
+            URN of the secret (path URL-encoded), as used in IAM policies and audit logs. Absent when the IAM
+            provider builds no object URN for the domain.
+          example: 'urn:v1:eu:resource:okms:6f1d0000-0000-4000-8000-000000000001/secret/app%2Fdb%2Fpassword'
+        provider:
+          $ref: '#/components/schemas/DependencyItem'
+        consumerCount:
+          type: integer
+          format: int32
+        consumers:
+          type: array
+          items:
+            $ref: '#/components/schemas/DependencyItem'
+      additionalProperties: false
+      description: Dependencies of one secret
+    ListSecretDependencyResponse:
+      type: array
+      items:
+        $ref: '#/components/schemas/SecretDependency'
+    GetServiceKeyResponse:
+      required:
+        - id
+        - name
+        - type
+        - protectionLevel
+      type: object
+      properties:
+        id:
+          minLength: 1
+          type: string
+          description: Id of the key, UUID
+          format: uuid
+        name:
+          minLength: 1
+          type: string
+          description: Key friendly name
+        type:
+          $ref: '#/components/schemas/KeyTypes'
+        class:
+          $ref: '#/components/schemas/ServiceKeyClassEnum'
+        curve:
+          $ref: '#/components/schemas/Curves'
+        operations:
+          type: array
+          items:
+            $ref: '#/components/schemas/CryptographicUsages'
+          description: Key usage array specifies key usage
+        size:
+          $ref: '#/components/schemas/KeySizes'
+        protectionLevel:
+          $ref: '#/components/schemas/ProtectionLevelEnum'
+        attributes:
+          type: object
+          additionalProperties: {}
+          description: Additional key metadata
+          nullable: true
+        keys:
+          type: array
+          items:
+            $ref: '#/components/schemas/JsonWebKeyResponse'
+          description: Json Web Key Set representing keys in request (plain export)
+        wrappedKeys:
+          type: array
+          items:
+            $ref: '#/components/schemas/WrappedKeyEntry'
+          description: >-
+            Wrapped key material (wrapped-export mode only). Present instead of
+            `keys` on wrap mode.
+        provider:
+          $ref: '#/components/schemas/DependencyItem'
+        consumerCount:
+          type: integer
+          format: int32
+          description: Number of OVHcloud services using the object
+          example: 2
+        consumers:
+          type: array
+          items:
+            $ref: '#/components/schemas/DependencyItem'
+          description: OVHcloud services using the object. Only on single-object reads.
+      additionalProperties: false
+      description: Get service key response
+    JsonWebKeyRequest:
+      required:
+        - kty
+      type: object
+      properties:
+        use:
+          $ref: '#/components/schemas/JwkUses'
+        key_ops:
+          type: array
+          items:
+            $ref: '#/components/schemas/CryptographicUsages'
+          description: >-
+            The "key_ops" (key operations) parameter identifies the operation(s)
+            for which the key is intended to be used.
+          nullable: true
+        alg:
+          $ref: '#/components/schemas/DigitalSignatureAlgorithms'
+        kty:
+          $ref: '#/components/schemas/KeyTypes'
+        'n':
+          type: string
+          description: "The \"n\" (modulus) parameter contains the modulus value for the RSA public key. It is represented as a Base64urlUInt-encoded value.\r\nRequired for RSA public key"
+          format: base64url
+          nullable: true
+        e:
+          type: string
+          description: "The \"e\" (exponent) parameter contains the exponent value for the RSA public key. It is represented as a Base64urlUInt-encoded value.\r\nRequired for RSA public key"
+          format: base64url
+          nullable: true
+        k:
+          type: string
+          description: "The \"k\" (key value) parameter contains the value of the symmetric (or other single-valued) key.\r\nIt is represented as the base64url encoding of the octet sequence containing the key value."
+          format: base64url
+          nullable: true
+        crv:
+          $ref: '#/components/schemas/Curves'
+        x:
+          type: string
+          description: "The \"x\" (x coordinate) parameter contains the x coordinate for the Elliptic Curve point.\r\nIt is represented as the base64url encoding of the octet string representation of the coordinate"
+          format: base64url
+          nullable: true
+        'y':
+          type: string
+          description: "The \"y\" (y coordinate) parameter contains the y coordinate for the Elliptic Curve point.\r\nIt is represented as the base64url encoding of the octet string representation of the coordinate"
+          format: base64url
+          nullable: true
+        d:
+          type: string
+          description: The "d" parameter of EC key or RSA private exponent
+          format: base64url
+          nullable: true
+        dp:
+          type: string
+          description: '"dp" RSA private key parameter (first factor CRT exponent)'
+          format: base64url
+          nullable: true
+        dq:
+          type: string
+          description: '"dq" RSA private key parameter (second factor CRT exponent)'
+          format: base64url
+          nullable: true
+        p:
+          type: string
+          description: '"p" RSA private key parameter (first prime factor)'
+          format: base64url
+          nullable: true
+        q:
+          type: string
+          description: '"q" RSA private key parameter (second prime factor)'
+          format: base64url
+          nullable: true
+        qi:
+          type: string
+          description: '"qi" RSA private key parameter (first CRT coefficient)'
+          format: base64url
+          nullable: true
+        kid:
+          type: string
+          description: The "kid" (key ID) parameter is used to match a specific key.
+          nullable: true
+      additionalProperties: false
+    JsonWebKeyResponse:
+      required:
+        - kid
+        - kty
+      type: object
+      properties:
+        use:
+          $ref: '#/components/schemas/JwkUses'
+        key_ops:
+          type: array
+          items:
+            $ref: '#/components/schemas/CryptographicUsages'
+          description: >-
+            The "key_ops" (key operations) parameter identifies the operation(s)
+            for which the key is intended to be used.
+          nullable: true
+        alg:
+          $ref: '#/components/schemas/DigitalSignatureAlgorithms'
+        kty:
+          $ref: '#/components/schemas/KeyTypes'
+        'n':
+          type: string
+          description: "The \"n\" (modulus) parameter contains the modulus value for the RSA public key. It is represented as a Base64urlUInt-encoded value.\r\nRequired for RSA public key"
+          format: base64url
+          nullable: true
+        e:
+          type: string
+          description: "The \"e\" (exponent) parameter contains the exponent value for the RSA public key. It is represented as a Base64urlUInt-encoded value.\r\nRequired for RSA public key"
+          format: base64url
+          nullable: true
+        k:
+          type: string
+          description: "The \"k\" (key value) parameter contains the value of the symmetric (or other single-valued) key.\r\nIt is represented as the base64url encoding of the octet sequence containing the key value."
+          format: base64url
+          nullable: true
+        crv:
+          $ref: '#/components/schemas/Curves'
+        x:
+          type: string
+          description: "The \"x\" (x coordinate) parameter contains the x coordinate for the Elliptic Curve point.\r\nIt is represented as the base64url encoding of the octet string representation of the coordinate"
+          format: base64url
+          nullable: true
+        'y':
+          type: string
+          description: "The \"y\" (y coordinate) parameter contains the y coordinate for the Elliptic Curve point.\r\nIt is represented as the base64url encoding of the octet string representation of the coordinate"
+          format: base64url
+          nullable: true
+        d:
+          type: string
+          description: The "d" parameter of EC key or RSA private exponent
+          format: base64url
+          nullable: true
+        dp:
+          type: string
+          description: '"dp" RSA private key parameter (first factor CRT exponent)'
+          format: base64url
+          nullable: true
+        dq:
+          type: string
+          description: '"dq" RSA private key parameter (second factor CRT exponent)'
+          format: base64url
+          nullable: true
+        p:
+          type: string
+          description: '"p" RSA private key parameter (first prime factor)'
+          format: base64url
+          nullable: true
+        q:
+          type: string
+          description: '"q" RSA private key parameter (second prime factor)'
+          format: base64url
+          nullable: true
+        qi:
+          type: string
+          description: '"qi" RSA private key parameter (first CRT coefficient)'
+          format: base64url
+          nullable: true
+        kid:
+          minLength: 1
+          type: string
+          description: The "kid" (key ID) parameter is used to match a specific key.
+      additionalProperties: false
+    JwkUses:
+      enum:
+        - sig
+        - enc
+      type: string
+    KeyFormats:
+      enum:
+        - jwk
+      type: string
+    KeySizes:
+      enum:
+        - 128
+        - 192
+        - 256
+        - 2048
+        - 3072
+        - 4096
+      type: integer
+    KeyStates:
+      enum:
+        - pre_active
+        - active
+        - deactivated
+        - compromised
+        - destroyed
+        - destroyed_compromised
+        - all
+      type: string
+    KeyTypes:
+      enum:
+        - oct
+        - RSA
+        - EC
+      type: string
+    ListServiceKeysResponse:
+      required:
+        - continuation_token
+        - is_truncated
+        - objects_list
+      type: object
+      properties:
+        objects_list:
+          type: array
+          items:
+            $ref: '#/components/schemas/GetServiceKeyResponse'
+          description: List of keys returned
+        continuation_token:
+          minLength: 1
+          type: string
+          description: continuation token if list is not complete
+        is_truncated:
+          type: boolean
+          description: Is the list complete
+      additionalProperties: false
+      description: List domain keys response
+    PatchSecretResponse:
+      type: object
+      properties:
+        request_id:
+          type: string
+          nullable: true
+          example: 79b66eba-273e-4f7a-b954-78ed7e70b85d
+        warnings:
+          $ref: '#/components/schemas/WarningsList'
+        data:
+          $ref: '#/components/schemas/SecretVersionMetadata'
+      additionalProperties: false
+      description: Patch secret operation response
+    PatchServiceKeyRequest:
+      type: object
+      properties:
+        name:
+          maxLength: 32
+          minLength: 1
+          type: string
+          description: Key friendly name
+        extractable:
+          type: boolean
+          description: >-
+            Whether the key material can be exported (plain or wrapped). This
+            flag is one-way: it can be turned off, but once false it cannot be
+            set back to true.
+          nullable: true
+      additionalProperties: false
+      description: Patch domain key model
+    PostConfigRequest:
+      type: object
+      properties:
+        cas_required:
+          type: boolean
+          description: >-
+            The “Cas” parameter will be required for each write call if set to
+            true. When the “cas” (Check and set) is specified, the current
+            version of the secret is verified before updating it.
+          nullable: true
+        delete_version_after:
+          type: string
+          description: The length of time before a version is deleted
+          nullable: true
+          example: 10h30m10s
+        max_versions:
+          type: integer
+          description: The number of versions to keep (10 default)
+          format: uint32
+          nullable: true
+          example: 15
+      additionalProperties: false
+      description: Default settings for Secret API backend service
+    PostSecretOptions:
+      type: object
+      properties:
+        cas:
+          type: integer
+          description: Version of the current secret
+          format: uint32
+          nullable: true
+          example: 0
+      additionalProperties: false
+      description: Secret request options
+    PostSecretRequest:
+      type: object
+      properties:
+        data:
+          type: object
+          description: The secret data map to store
+          nullable: true
+          example:
+            foo: bar
+            zip:
+              zap: '456'
+            baz:
+              - abc
+              - '123'
+        options:
+          $ref: '#/components/schemas/PostSecretOptions'
+      additionalProperties: false
+      description: Secret request model
+    PostSecretResponse:
+      type: object
+      properties:
+        request_id:
+          type: string
+          nullable: true
+          example: 79b66eba-273e-4f7a-b954-78ed7e70b85d
+        warnings:
+          $ref: '#/components/schemas/WarningsList'
+        data:
+          $ref: '#/components/schemas/SecretVersionMetadata'
+      additionalProperties: false
+      description: Post secret operation response
+    RevocationReasons:
+      enum:
+        - unspecified
+        - key_compromise
+        - ca_compromise
+        - affiliation_changed
+        - superseded
+        - cessation_of_operation
+        - privilege_withdrawn
+      type: string
+    SecretData:
+      type: object
+      properties:
+        data:
+          description: Data field
+          nullable: true
+          example:
+            foo: bar
+            zip:
+              zap: '456'
+            baz:
+              - abc
+              - '123'
+        metadata:
+          $ref: '#/components/schemas/SecretVersionMetadata'
+      additionalProperties: false
+      description: Secret content model
+    SecretDataSubkeys:
+      type: object
+      properties:
+        metadata:
+          $ref: '#/components/schemas/SecretVersionMetadata'
+        subkeys:
+          description: Subkey element
+          nullable: true
+          example:
+            foo: null
+            bar:
+              baz: null
+            quux: null
+      additionalProperties: false
+      description: Subkey model
+    SecretMetadata:
+      type: object
+      properties:
+        keys:
+          type: array
+          items:
+            type: string
+          description: Keys of the element stored in the secret
+          nullable: true
+        cas_required:
+          type: boolean
+          description: >-
+            The “Cas” parameter will be required for each write call if set to
+            true. When the “cas” (Check and set) is specified, the current
+            version of the secret is verified before updating it.
+          nullable: true
+        created_time:
+          type: string
+          description: Time of creation of the secret version
+          nullable: true
+          example: '2025-07-22T02:24:06.945319214Z'
+        current_version:
+          type: integer
+          description: Current version number of the secret
+          format: uint32
+          nullable: true
+          example: 3
+        custom_metadata:
+          description: Custom metadata attached to the secret
+          nullable: true
+          type: object
+          additionalProperties:
+            type: string
+          example:
+            foo: abc
+            bar: '123'
+        urn:
+          type: string
+          description: IAM URN of the secret
+          nullable: true
+        delete_version_after:
+          type: string
+          description: The length of time before a version is deleted
+          nullable: true
+          example: 10h30m10s
+        max_versions:
+          type: integer
+          description: The number of versions to keep
+          format: uint32
+          nullable: true
+          example: 15
+        oldest_version:
+          type: integer
+          description: Oldest version kept of the secret
+          format: uint32
+          nullable: true
+        updated_time:
+          type: string
+          description: Time fof the last update of the secret
+          nullable: true
+          example: '2025-07-29T05:24:06.945319214Z'
+        versions:
+          type: object
+          additionalProperties:
+            $ref: '#/components/schemas/SecretVersionMetadataShort'
+          description: List of versions of the secret
+          nullable: true
+          example:
+            '1':
+              created_time: '2025-08-22T02:24:06.945319214Z'
+              deletion_time: ''
+              destroyed: false
+            '2':
+              created_time: '2025-08-04T06:24:06.945319214Z'
+              deletion_time: ''
+              destroyed: false
+            '3':
+              created_time: '2025-09-22T09:36:43.986212308Z'
+              deletion_time: ''
+              destroyed: false
+      additionalProperties: false
+      description: Secret metadata or list of keys
+    SecretUpdatableMetadata:
+      type: object
+      properties:
+        cas_required:
+          type: boolean
+          description: >-
+            The “Cas” parameter will be required for each write call if set to
+            true. When the “cas” (Check and set) is specified, the current
+            version of the secret is verified before updating it.
+          nullable: true
+        custom_metadata:
+          description: Custom metadata attached to the secret
+          nullable: true
+          type: object
+          additionalProperties:
+            type: string
+          example:
+            foo: abc
+            bar: '123'
+        delete_version_after:
+          type: string
+          description: The length of time before a version is deleted
+          nullable: true
+          example: 10h30m10s
+        max_versions:
+          type: integer
+          description: 'description: The number of versions to keep'
+          format: uint32
+          nullable: true
+          example: 15
+      additionalProperties: false
+      description: 'Model of payload to update metadata '
+    SecretVersionMetadata:
+      type: object
+      properties:
+        created_time:
+          type: string
+          description: Time of creation of the secret version
+          nullable: true
+          example: '2025-07-22T02:24:06.945319214Z'
+        custom_metadata:
+          description: Custom metadata attached to the secret
+          nullable: true
+          type: object
+          additionalProperties:
+            type: string
+          example:
+            owner: jdoe
+            ref: 7cedc814-645b-4803-8e03-2d6f7c41a3df
+        deletion_time:
+          type: string
+          description: Time of deletion of the secret version
+          nullable: true
+          example: ''
+        destroyed:
+          type: boolean
+          description: Is the secret destroyed
+          nullable: true
+          example: false
+        version:
+          type: integer
+          description: Version number of the secret
+          format: uint32
+          nullable: true
+          minimum: 1
+          maximum: 24000
+          example: 2
+      additionalProperties: false
+      description: Secret version specific metadata fields
+    SecretVersionMetadataShort:
+      type: object
+      properties:
+        created_time:
+          type: string
+          description: Time of creation of the secret version
+          nullable: true
+          example: '2025-07-22T02:24:06.945319214Z'
+        deletion_time:
+          type: string
+          description: Time of deletion of the secret version
+          nullable: true
+          example: ''
+        destroyed:
+          type: boolean
+          description: Is the secret version destroyed
+          example: false
+      additionalProperties: false
+      description: Secret version specific metadata fields short model
+    SecretVersionsRequest:
+      required:
+        - versions
+      type: object
+      properties:
+        versions:
+          type: array
+          items:
+            type: integer
+            format: uint32
+          description: The versions to be soft deleted
+          example:
+            - 2
+            - 4
+            - 5
+      additionalProperties: false
+      description: List of secrets in scope of operation
+    SignRequest:
+      required:
+        - alg
+        - message
+      type: object
+      properties:
+        message:
+          maxLength: 5464
+          minLength: 1
+          type: string
+          description: Message to be signed
+          format: byte
+        alg:
+          $ref: '#/components/schemas/DigitalSignatureAlgorithms'
+        isdigest:
+          type: boolean
+          description: Is the message already hashed
+      additionalProperties: false
+      description: Sign request model
+    SignResponse:
+      required:
+        - signature
+      type: object
+      properties:
+        signature:
+          minLength: 1
+          type: string
+          description: Signature data
+          format: string
+      additionalProperties: false
+      description: Sign response model
+    SignatureFormats:
+      enum:
+        - raw
+        - jws
+        - jwt
+      type: string
+      description: Formats for digital signature result.
+    VerifyRequest:
+      required:
+        - signature
+      type: object
+      properties:
+        message:
+          maxLength: 5464
+          type: string
+          description: Signed message to be verified
+          format: byte
+          nullable: true
+        signature:
+          minLength: 1
+          type: string
+          description: String token containing signature for verification
+          format: string
+        alg:
+          $ref: '#/components/schemas/DigitalSignatureAlgorithms'
+        isdigest:
+          type: boolean
+          description: Is the message already hashed
+      additionalProperties: false
+      description: Verify signature request model
+    VerifyResponse:
+      required:
+        - result
+      type: object
+      properties:
+        result:
+          type: boolean
+          description: Result of verify operation
+      additionalProperties: false
+      description: Verify response model
+    SecretV2CustomMetadata:
+      type: object
+      maxProperties: 64
+      additionalProperties:
+        type: string
+        minLength: 1
+        maxLength: 512
+        pattern: ^[a-zA-Z0-9_.:/=@%-]+$
+      example:
+        foo: abc
+        bar: '123'
+    SecretV2State:
+      enum:
+        - active
+        - deactivated
+        - deleted
+        - ACTIVE
+        - DEACTIVATED
+        - DELETED
+      type: string
+      description: State of the secret version. Lower and upper case accepted.
+    SecretV2Metadata:
+      properties:
+        casRequired:
+          type: boolean
+          nullable: true
+          description: >-
+            The cas parameter will be required for all write requests if set to
+            true
+        createdAt:
+          type: string
+          description: Time of creation of the secret version
+          nullable: true
+          example: '2025-07-02T15:04:05+02:00'
+        currentVersion:
+          type: integer
+          nullable: false
+          description: The secret version.
+          format: uint32
+          example: 4
+        customMetadata:
+          $ref: '#/components/schemas/SecretV2CustomMetadata'
+        urn:
+          type: string
+          description: IAM URN of the secret
+          nullable: false
+        deactivateVersionAfter:
+          type: string
+          description: Time duration before a version is deactivated
+          nullable: true
+          example: 10h30m10s
+        maxVersions:
+          type: integer
+          nullable: true
+          description: The number of versions to keep (10 default)
+          format: uint32
+          minimum: 0
+          maximum: 24000
+          example: 15
+        oldestVersion:
+          type: integer
+          nullable: false
+          description: The secret oldest version
+          format: uint32
+          example: 2
+        updatedAt:
+          type: string
+          nullable: true
+          description: Time of the last update of the secret
+          example: '2025-07-02T17:08:09+02:00'
+    SecretV2MetadataShort:
+      properties:
+        casRequired:
+          type: boolean
+          nullable: true
+          description: >-
+            The “Cas” parameter will be required for each write call if set to
+            true. When the “cas” (Check and set) is specified, the current
+            version of the secret is verified before updating it.
+        customMetadata:
+          $ref: '#/components/schemas/SecretV2CustomMetadata'
+        deactivateVersionAfter:
+          type: string
+          description: Time duration before a version is deactivated
+          nullable: true
+          example: 10h30m10s
+        maxVersions:
+          type: integer
+          nullable: true
+          description: The number of versions to keep (10 default)
+          format: uint32
+          minimum: 0
+          maximum: 24000
+          example: 5
+    SecretV2Version:
+      required:
+        - id
+        - state
+        - createdAt
+      properties:
+        createdAt:
+          type: string
+          description: Time of creation of the secret version
+          example: '2025-07-02T15:04:05+02:00'
+        data:
+          type: object
+          description: The secret data map to store
+          nullable: true
+          example:
+            foo: bar
+        deactivatedAt:
+          type: string
+          description: Time of deactivation of the secret version
+          nullable: true
+          example: ''
+        id:
+          type: integer
+          description: Secret version
+          format: uint32
+          minimum: 1
+          maximum: 24000
+          example: 3
+        state:
+          $ref: '#/components/schemas/SecretV2State'
+        warnings:
+          $ref: '#/components/schemas/WarningsList'
+    SecretV2VersionShort:
+      type: object
+      description: Data of the secret version
+      required:
+        - data
+      properties:
+        data:
+          type: object
+          description: The secret data map to store
+          nullable: true
+          example:
+            foo: bar
+            zip:
+              zap: '456'
+            baz:
+              - abc
+              - '123'
+    ListSecretV2Response:
+      type: array
+      description: List of secrets
+      items:
+        $ref: '#/components/schemas/GetSecretV2Response'
+    PostSecretV2Request:
+      type: object
+      required:
+        - path
+        - version
+      properties:
+        metadata:
+          $ref: '#/components/schemas/SecretV2MetadataShort'
+        path:
+          type: string
+          nullable: false
+          description: Secret identifier
+          maxLength: 255
+          pattern: ^[a-zA-Z0-9_.:/=@-]+$
+          example: foo/bar
+        version:
+          $ref: '#/components/schemas/SecretV2VersionShort'
+    PostSecretV2Response:
+      type: object
+      properties:
+        metadata:
+          $ref: '#/components/schemas/SecretV2Metadata'
+        warnings:
+          $ref: '#/components/schemas/WarningsList'
+        path:
+          type: string
+          nullable: false
+          description: Secret identifier
+          example: foo/bar
+        provider:
+          $ref: '#/components/schemas/DependencyItem'
+        consumerCount:
+          type: integer
+          format: int32
+          description: Number of OVHcloud services using the object
+          example: 2
+        consumers:
+          type: array
+          items:
+            $ref: '#/components/schemas/DependencyItem'
+          description: OVHcloud services using the object. Only on single-object reads.
+    GetSecretV2Response:
+      type: object
+      properties:
+        metadata:
+          $ref: '#/components/schemas/SecretV2Metadata'
+        path:
+          type: string
+          nullable: false
+          description: Secret identifier
+          example: foo/bar
+        version:
+          $ref: '#/components/schemas/SecretV2Version'
+        provider:
+          $ref: '#/components/schemas/DependencyItem'
+        consumerCount:
+          type: integer
+          format: int32
+          description: Number of OVHcloud services using the object
+          example: 2
+        consumers:
+          type: array
+          items:
+            $ref: '#/components/schemas/DependencyItem'
+          description: OVHcloud services using the object. Only on single-object reads.
+    PutSecretV2Request:
+      type: object
+      properties:
+        metadata:
+          $ref: '#/components/schemas/SecretV2MetadataShort'
+        version:
+          $ref: '#/components/schemas/SecretV2VersionShort'
+    PutSecretV2Response:
+      type: object
+      properties:
+        metadata:
+          $ref: '#/components/schemas/SecretV2Metadata'
+        warnings:
+          $ref: '#/components/schemas/WarningsList'
+        path:
+          type: string
+          nullable: false
+          description: Secret identifier
+          example: foo/bar
+        provider:
+          $ref: '#/components/schemas/DependencyItem'
+        consumerCount:
+          type: integer
+          format: int32
+          description: Number of OVHcloud services using the object
+          example: 2
+        consumers:
+          type: array
+          items:
+            $ref: '#/components/schemas/DependencyItem'
+          description: OVHcloud services using the object. Only on single-object reads.
+    ListSecretVersionV2Response:
+      type: array
+      items:
+        $ref: '#/components/schemas/SecretV2Version'
+    PostSecretVersionV2Request:
+      type: object
+      required:
+        - data
+      properties:
+        data:
+          type: object
+          description: The secret data map to store
+          nullable: true
+          example:
+            foo: bar
+            zip:
+              zap: '456'
+            baz:
+              - abc
+              - '123'
+    PutSecretVersionV2Request:
+      type: object
+      required:
+        - state
+      properties:
+        state:
+          $ref: '#/components/schemas/SecretV2State'
+    GetSecretConfigV2Response:
+      type: object
+      properties:
+        casRequired:
+          type: boolean
+          description: >-
+            The “Cas” parameter will be required for each write call if set to
+            true. When the “cas” (Check and set) is specified, the current
+            version of the secret is verified before updating it.
+          nullable: false
+        deactivateVersionAfter:
+          type: string
+          description: The length of time before a version is deleted
+          nullable: true
+          example: 10h30m10s
+        maxVersions:
+          type: integer
+          description: The number of versions to keep (10 default)
+          nullable: true
+          format: uint32
+          minimum: 0
+          maximum: 24000
+          example: 25
+    PutSecretConfigV2Response:
+      type: object
+      properties:
+        warnings:
+          $ref: '#/components/schemas/WarningsList'
+        casRequired:
+          type: boolean
+          description: >-
+            “Cas” parameter will be required for each write call if set to true.
+            When the “cas” (Check and set) is specified, the current version of
+            the secret is verified before updating it.
+          nullable: false
+        deactivateVersionAfter:
+          type: string
+          description: The length of time before a version is deleted
+          nullable: true
+          example: 10h30m10s
+        maxVersions:
+          type: integer
+          description: The number of versions to keep (10 default)
+          nullable: true
+          format: uint32
+          minimum: 0
+          maximum: 24000
+          example: 25
+    PutSecretConfigV2Request:
+      type: object
+      properties:
+        casRequired:
+          type: boolean
+          description: >-
+            “Cas” parameter will be required for each write call if set to true.
+            When the “cas” (Check and set) is specified, the current version of
+            the secret is verified before updating it.
+          nullable: true
+        deactivateVersionAfter:
+          type: string
+          description: The length of time before a version is deleted
+          nullable: true
+          example: 10h30m10s
+        maxVersions:
+          type: integer
+          minimum: 0
+          maximum: 24000
+          description: The number of versions to keep (10 default)
+          nullable: true
+          format: uint32
+          example: 25
+    KeyFormatTypes:
+      enum:
+        - RAW
+        - JWK
+        - PKCS1
+        - PKCS8
+      type: string
+      description: Format of the plaintext key material used for wrap/unwrap.
+    WrappingAlgorithms:
+      enum:
+        - RSA-OAEP
+        - RSA-OAEP-256
+      type: string
+      description: >-
+        Key wrapping algorithm. All GA algorithms require an RSA transport key.
+        RSA-OAEP is RSAES-OAEP with SHA-1; RSA-OAEP-256 is RSAES-OAEP with
+        SHA-256 (recommended).
+    WrappedKeyEntry:
+      required:
+        - wrappingKeyId
+        - ciphertext
+      type: object
+      properties:
+        keyFormatType:
+          description: >-
+            Encoding of the wrapped key material. Required for a software import
+            (so the decrypted material can be interpreted) and for wrapped
+            export. For an HSM import, which unwraps into the HSM's native
+            encoding, it may be omitted or RAW.
+          type: string
+          enum:
+            - ''
+            - RAW
+            - JWK
+            - PKCS1
+            - PKCS8
+          x-go-type: KeyFormatTypes
+        wrappingKeyId:
+          type: string
+          format: uuid
+          description: >-
+            ID (UUID) of the transport key used to wrap/unwrap. Validated as a
+            UUID by the server.
+        ciphertext:
+          minLength: 1
+          maxLength: 5000
+          type: string
+          description: Encrypted key material in format JWE Compact Serialization.
+          format: string
+      additionalProperties: false
+      description: Single wrapped key material entry used in wrapped export and import
+    Warnings:
+      type: object
+      properties:
+        warnings:
+          $ref: '#/components/schemas/WarningsList'
+    WarningsList:
+      type: array
+      items:
+        type: string
+      description: List of warnings
+      nullable: true
+security:
+  - personalAccessToken: []
+  - oAuth2ClientCredentials:
+      - all
